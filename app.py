@@ -43,7 +43,7 @@ with st.sidebar:
     with st.form("form_knapsack"):
         search_keyword = st.text_input(
             "Cari Produk (Opsional)",
-            placeholder="Ketik nama produk, misal: Anker"
+            placeholder="Ketik kata kunci nama produk..."
         )
 
         categories = ["Semua Kategori"] + sorted(df_raw["category_name"].unique().tolist())
@@ -98,7 +98,14 @@ with st.sidebar:
 
         submitted = st.form_submit_button("Hitung & Bandingkan", use_container_width=True)
 
-with st.expander("Tambah Data Produk Manual", expanded=False):
+# Selalu tampilkan daftar item dataset Kaggle di halaman utama agar mudah dicek saat presentasi
+st.subheader(f"Daftar Item Dataset Amazon Kaggle ({len(df_raw):,} Produk Tersedia)")
+with st.expander("Lihat Daftar Nama Item Dataset Kaggle (Buka/Tutup)", expanded=True):
+    preview_df = df_raw[["asin", "title", "category_name", "price", "weight_usd", "stars"]].copy()
+    preview_df.columns = ["ASIN", "Nama Produk", "Kategori", "Harga ($)", "Weight DP ($)", "Rating"]
+    st.dataframe(preview_df, use_container_width=True, height=250, hide_index=True)
+
+with st.expander("Tambah Data Produk Manual (Opsional)", expanded=False):
     c1, c2, c3, c4 = st.columns([2.5, 1, 1, 1])
     with c1:
         m_title = st.text_input("Nama Produk", placeholder="Contoh: Mouse Wireless Logitech")
@@ -214,6 +221,7 @@ if submitted:
             "df_bench": pd.DataFrame(benchmark_rows)
         }
 
+st.divider()
 if st.session_state.last_result is None:
     st.info("Atur parameter di panel sebelah kiri, lalu klik tombol 'Hitung & Bandingkan' untuk menjalankan algoritma 0/1 Knapsack.")
 else:
