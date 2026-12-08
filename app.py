@@ -13,6 +13,7 @@ st.set_page_config(
 st.title("Optimasi Paket Bundling Promo E-Commerce (0/1 Knapsack)")
 st.caption("Tugas Besar Analisis Kompleksitas Algoritma | Dataset: Amazon Products Dataset 2023 (Kaggle)")
 
+# Inisialisasi session state
 if "daftar_item_manual" not in st.session_state:
     st.session_state.daftar_item_manual = []
 
@@ -98,6 +99,7 @@ with st.sidebar:
 
         tombol_hitung_ditekan = st.form_submit_button("Hitung & Bandingkan", use_container_width=True)
 
+# Tampilkan daftar item dataset Kaggle di halaman utama
 st.subheader(f"Daftar Item Dataset Amazon Kaggle ({len(df_mentah):,} Produk Tersedia)")
 with st.expander("Lihat Daftar Nama Item Dataset Kaggle (Buka/Tutup)", expanded=True):
     df_pratinjau = df_mentah[["asin", "title", "category_name", "price", "weight_usd", "stars"]].copy()
@@ -248,6 +250,7 @@ else:
     df_terpilih = hasil_terakhir["subset_main"].iloc[hasil_acuan["selected_indices"]].copy()
     total_harga = int(df_terpilih["weight_usd"].sum()) if not df_terpilih.empty else 0
 
+    # Baris Metrik 1: Hasil Optimasi & Running Time
     m1, m2, m3, m4 = st.columns(4)
     m1.metric("Total Rating Maksimal", f"{hasil_acuan['max_rating']:.2f}")
     m2.metric("Total Harga Bundling", f"${total_harga} / ${hasil_terakhir['budget_w']}")
@@ -260,7 +263,7 @@ else:
     else:
         m4.metric("Waktu Rekursif", "-")
 
-
+    # Baris Metrik 2: Analisis Kompleksitas Algoritma (Operasi Dasar & Konstanta c_op)
     k1, k2, k3, k4 = st.columns(4)
     k1.metric("Batas Atas Teoretis n(W+1)", f"{hasil_acuan['theoretical_upper_bound']:,}")
     if hasil_terakhir["res_iter"]:
