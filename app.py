@@ -294,8 +294,18 @@ else:
         df_tampilan_bundling.columns = ["ASIN", "Nama Produk", "Kategori", "Harga ($)", "Weight ($)", "Rating"]
         st.dataframe(df_tampilan_bundling, use_container_width=True, hide_index=True)
 
-    st.divider()
-    st.subheader("Perbandingan Running Time Iteratif vs Rekursif")
+ st.divider()
+    if hasil_terakhir["res_iter"] is not None and hasil_terakhir["res_rec"] is not None:
+        judul_grafik = "Perbandingan Running Time Iteratif vs Rekursif"
+        judul_tabel = "Tabel Hasil Perbandingan Running Time"
+    elif hasil_terakhir["res_iter"] is not None:
+        judul_grafik = "Analisis Running Time Algoritma Iteratif"
+        judul_tabel = "Tabel Hasil Pengujian Running Time (Iteratif)"
+    else:
+        judul_grafik = "Analisis Running Time Algoritma Rekursif"
+        judul_tabel = "Tabel Hasil Pengujian Running Time (Rekursif)"
+
+    st.subheader(judul_grafik)
 
     df_pengujian = hasil_terakhir["df_bench"]
 
@@ -325,7 +335,7 @@ else:
     )
     st.plotly_chart(grafik_perbandingan, use_container_width=True)
 
-    st.markdown("**Tabel Hasil Perbandingan Running Time**")
+    st.markdown(f"**{judul_tabel}**")
     st.dataframe(df_pengujian, use_container_width=True, hide_index=True)
     data_csv_unduh = df_pengujian.to_csv(index=False).encode("utf-8")
     st.download_button(
