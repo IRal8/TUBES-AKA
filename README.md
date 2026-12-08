@@ -7,7 +7,7 @@ Aplikasi web berbasis **Python** dan **Streamlit** untuk membandingkan efisiensi
 ### Struktur Proyek
 - `app.py` — Antarmuka web Streamlit yang memuat input dataset (file lokal maupun unggahan CSV), penambahan produk manual, filter kategori dan pencarian produk, pengaturan parameter ($n$, $W$, mode algoritma, skenario pengujian, variasi ukuran $n$, dan jumlah pengulangan), tampilan metrik hasil optimasi dan analisis kompleksitas ($n(W+1)$, jumlah operasi dasar, rata-rata waktu per operasi, dan kelas kompleksitas O(n · W)), grafik perbandingan *running time*, serta unduhan tabel hasil ke `.csv`.
 - `knapsack_algo.py` — Implementasi algoritma 0/1 Knapsack Iteratif (`knapsack_iteratif`) dan Rekursif (`knapsack_rekursif`), penelusuran mundur untuk menentukan daftar produk terpilih, penghitungan jumlah operasi dasar (perbandingan kapasitas anggaran), serta pengukuran rata-rata waktu eksekusi (`ukur_eksekusi`).
-- `data_loader.py` — Modul pembacaan dan pembersihan dataset CSV Kaggle (`muat_dataset_amazon`) serta pembentukan bobot data berdasarkan skenario pengujian *Average Case*, *Best Case*, dan *Worst Case* (`siapkan_data_skenario`).
+- data_loader.py — Modul pembacaan dan penyaringan data produk valid dari file CSV Kaggle (muat_dataset_amazon) serta pembentukan bobot data berdasarkan skenario pengujian Average Case, Best Case, dan Worst Case (siapkan_data_skenario).
 - `amazon_products_part_8.csv` — File dataset lokal Kaggle yang digunakan sebagai data default aplikasi (mendukung juga unggahan file CSV lain melalui bagian yang sudah di sediakan).
 - `requirements.txt` — Daftar pustaka Python yang dibutuhkan untuk menjalankan aplikasi secara lokal maupun di Streamlit Community Cloud.
 
