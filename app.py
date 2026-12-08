@@ -3,7 +3,7 @@ import pandas as pd
 import plotly.graph_objects as go
 
 from data_loader import load_amazon_dataset, prepare_scenario_data
-from knapsack_algo import measure_execution
+from knapsack_algo import ukur_eksekusi
 
 st.set_page_config(
     page_title="0/1 Knapsack - Analisis Kompleksitas Algoritma",
@@ -13,43 +13,44 @@ st.set_page_config(
 st.title("Optimasi Paket Bundling Promo E-Commerce (0/1 Knapsack)")
 st.caption("Tugas Besar Analisis Kompleksitas Algoritma | Dataset: Amazon Products Dataset 2023 (Kaggle)")
 
-if "manual_items" not in st.session_state:
-    st.session_state.manual_items = []
+# Inisialisasi session state
+if "daftar_item_manual" not in st.session_state:
+    st.session_state.daftar_item_manual = []
 
-if "last_result" not in st.session_state:
-    st.session_state.last_result = None
+if "hasil_terakhir" not in st.session_state:
+    st.session_state.hasil_terakhir = None
 
 with st.sidebar:
     st.header("Parameter Input")
 
-    uploaded_csv = st.file_uploader(
+    file_csv_unggahan = st.file_uploader(
         "Upload Dataset CSV (Opsional)",
         type=["csv"],
         help="Biarkan kosong untuk menggunakan data default Amazon Products 2023."
     )
 
     try:
-        df_base = load_amazon_dataset(uploaded_csv)
-    except Exception as e:
-        st.error(f"Gagal membaca dataset: {e}")
+        df_dasar = load_amazon_dataset(file_csv_unggahan)
+    except Exception as kesalahan:
+        st.error(f"Gagal membaca dataset: {kesalahan}")
         st.stop()
 
-    if st.session_state.manual_items:
-        df_manual = pd.DataFrame(st.session_state.manual_items)
-        df_raw = pd.concat([df_manual, df_base], ignore_index=True)
+    if st.session_state.daftar_item_manual:
+        df_manual = pd.DataFrame(st.session_state.daftar_item_manual)
+        df_mentah = pd.concat([df_manual, df_dasar], ignore_index=True)
     else:
-        df_raw = df_base
+        df_mentah = df_dasar
 
     with st.form("form_knapsack"):
-        search_keyword = st.text_input(
+        kata_kunci_cari = st.text_input(
             "Cari Produk (Opsional)",
             placeholder="Ketik kata kunci nama produk..."
         )
 
-        categories = ["Semua Kategori"] + sorted(df_raw["category_name"].unique().tolist())
-        selected_cat = st.selectbox("Kategori Produk", categories)
+        daftar_kategori = ["Semua Kategori"] + sorted(df_mentah["category_name"].unique().tolist())
+        kategori_terpilih = st.selectbox("Kategori Produk", daftar_kategori)
 
-        algo_mode = st.radio(
+        mode_algoritma = st.radio(
             "Pilih Algoritma",
             [
                 "Iteratif & Rekursif (Bandingkan)",
@@ -58,7 +59,7 @@ with st.sidebar:
             ]
         )
 
-        budget_w = st.number_input(
+        batas_anggaran_w = st.number_input(
             "Batas Anggaran W (USD)",
             min_value=10,
             max_value=2000,
@@ -66,15 +67,15 @@ with st.sidebar:
             step=10
         )
 
-        input_n = st.number_input(
+        jumlah_produk_n = st.number_input(
             "Jumlah Produk / Input Size (n)",
             min_value=1,
-            max_value=len(df_raw),
-            value=min(100, len(df_raw)),
+            max_value=len(df_mentah),
+            value=min(100, len(df_mentah)),
             step=10
         )
 
-        scenario = st.selectbox(
+        skenario_uji = st.selectbox(
             "Skenario Pengujian",
             [
                 "Average Case (Data Asli Kaggle)",
@@ -83,12 +84,12 @@ with st.sidebar:
             ]
         )
 
-        custom_sizes_str = st.text_input(
+        teks_variasi_n = st.text_input(
             "Variasi Input Size untuk Grafik",
             value="10, 25, 50, 100, 200, 400, 600, 800, 1000"
         )
 
-        repeats = st.number_input(
+        jumlah_pengulangan = st.number_input(
             "Jumlah Pengulangan Uji",
             min_value=1,
             max_value=10,
@@ -96,199 +97,240 @@ with st.sidebar:
             step=1
         )
 
-        submitted = st.form_submit_button("Hitung & Bandingkan", use_container_width=True)
+        tombol_hitung_ditekan = st.form_submit_button("Hitung & Bandingkan", use_container_width=True)
 
-# Selalu tampilkan daftar item dataset Kaggle di halaman utama agar mudah dicek saat presentasi
-st.subheader(f"Daftar Item Dataset Amazon Kaggle ({len(df_raw):,} Produk Tersedia)")
+# Tampilkan daftar item dataset Kaggle di halaman utama
+st.subheader(f"Daftar Item Dataset Amazon Kaggle ({len(df_mentah):,} Produk Tersedia)")
 with st.expander("Lihat Daftar Nama Item Dataset Kaggle (Buka/Tutup)", expanded=True):
-    preview_df = df_raw[["asin", "title", "category_name", "price", "weight_usd", "stars"]].copy()
-    preview_df.columns = ["ASIN", "Nama Produk", "Kategori", "Harga ($)", "Weight DP ($)", "Rating"]
-    st.dataframe(preview_df, use_container_width=True, height=250, hide_index=True)
+    df_pratinjau = df_mentah[["asin", "title", "category_name", "price", "weight_usd", "stars"]].copy()
+    df_pratinjau.columns = ["ASIN", "Nama Produk", "Kategori", "Harga ($)", "Weight DP ($)", "Rating"]
+    st.dataframe(df_pratinjau, use_container_width=True, height=250, hide_index=True)
 
 with st.expander("Tambah Data Produk Manual (Opsional)", expanded=False):
-    c1, c2, c3, c4 = st.columns([2.5, 1, 1, 1])
-    with c1:
-        m_title = st.text_input("Nama Produk", placeholder="Contoh: Mouse Wireless Logitech")
-    with c2:
-        m_price = st.number_input("Harga ($)", min_value=1.0, max_value=1000.0, value=25.0, step=1.0)
-    with c3:
-        m_stars = st.number_input("Rating (1-5)", min_value=1.0, max_value=5.0, value=4.5, step=0.1)
-    with c4:
+    kolom_1, kolom_2, kolom_3, kolom_4 = st.columns([2.5, 1, 1, 1])
+    with kolom_1:
+        nama_produk_baru = st.text_input("Nama Produk", placeholder="Contoh: Mouse Wireless Logitech")
+    with kolom_2:
+        harga_produk_baru = st.number_input("Harga ($)", min_value=1.0, max_value=1000.0, value=25.0, step=1.0)
+    with kolom_3:
+        rating_produk_baru = st.number_input("Rating (1-5)", min_value=1.0, max_value=5.0, value=4.5, step=0.1)
+    with kolom_4:
         st.write("")
         st.write("")
         if st.button("Tambah", use_container_width=True):
-            if m_title.strip():
-                idx_new = len(st.session_state.manual_items) + 1
-                st.session_state.manual_items.append({
-                    "asin": f"MANUAL-{idx_new:03d}",
-                    "title": m_title.strip(),
+            if nama_produk_baru.strip():
+                indeks_baru = len(st.session_state.daftar_item_manual) + 1
+                st.session_state.daftar_item_manual.append({
+                    "asin": f"MANUAL-{indeks_baru:03d}",
+                    "title": nama_produk_baru.strip(),
                     "category_name": "Manual",
-                    "price": float(m_price),
-                    "weight_usd": max(1, int(round(m_price))),
-                    "stars": float(m_stars),
+                    "price": float(harga_produk_baru),
+                    "weight_usd": max(1, int(round(harga_produk_baru))),
+                    "stars": float(rating_produk_baru),
                     "reviews": 1
                 })
-                st.success(f"Produk '{m_title.strip()}' ditambahkan. Tekan tombol 'Hitung & Bandingkan' di panel kiri.")
+                st.success(f"Produk '{nama_produk_baru.strip()}' ditambahkan. Tekan tombol 'Hitung & Bandingkan' di panel kiri.")
             else:
                 st.warning("Nama produk tidak boleh kosong.")
 
-    if st.session_state.manual_items:
-        st.dataframe(
-            pd.DataFrame(st.session_state.manual_items)[["asin", "title", "price", "stars"]],
-            use_container_width=True,
-            hide_index=True
-        )
-        if st.button("Reset Data Manual"):
-            st.session_state.manual_items = []
-            st.rerun()
+if st.session_state.daftar_item_manual:
+    st.dataframe(
+        pd.DataFrame(st.session_state.daftar_item_manual)[["asin", "title", "price", "stars"]],
+        use_container_width=True,
+        hide_index=True
+    )
+    if st.button("Reset Data Manual"):
+        st.session_state.daftar_item_manual = []
+        st.rerun()
 
-if submitted:
-    df_filtered = df_raw.copy()
-    if selected_cat != "Semua Kategori":
-        df_filtered = df_filtered[df_filtered["category_name"] == selected_cat]
+if tombol_hitung_ditekan:
+    df_tersaring = df_mentah.copy()
+    if kategori_terpilih != "Semua Kategori":
+        df_tersaring = df_tersaring[df_tersaring["category_name"] == kategori_terpilih]
 
-    if search_keyword.strip():
-        df_filtered = df_filtered[
-            df_filtered["title"].str.contains(search_keyword.strip(), case=False, na=False)
+    if kata_kunci_cari.strip():
+        df_tersaring = df_tersaring[
+            df_tersaring["title"].str.contains(kata_kunci_cari.strip(), case=False, na=False)
         ]
 
-    df_filtered = df_filtered.reset_index(drop=True)
-    max_available_n = len(df_filtered)
+    df_tersaring = df_tersaring.reset_index(drop=True)
+    maks_produk_tersedia = len(df_tersaring)
 
-    if max_available_n == 0:
-        st.warning(f"Produk dengan kata kunci '{search_keyword}' tidak ditemukan.")
-        st.session_state.last_result = None
+    if maks_produk_tersedia == 0:
+        st.warning(f"Produk dengan kata kunci '{kata_kunci_cari}' tidak ditemukan.")
+        st.session_state.hasil_terakhir = None
     else:
-        effective_n = min(int(input_n), max_available_n)
-        subset_main, weights_main, values_main = prepare_scenario_data(
-            df_filtered, effective_n, int(budget_w), scenario
+        ukuran_n_efektif = min(int(jumlah_produk_n), maks_produk_tersedia)
+        df_subset_utama, daftar_berat_utama, daftar_nilai_utama = prepare_scenario_data(
+            df_tersaring, ukuran_n_efektif, int(batas_anggaran_w), skenario_uji
         )
 
-        res_iter_main = None
-        res_rec_main = None
+        hasil_iteratif_utama = None
+        hasil_rekursif_utama = None
 
-        if algo_mode in ["Iteratif & Rekursif (Bandingkan)", "Iteratif"]:
-            res_iter_main = measure_execution("Iteratif", weights_main, values_main, int(budget_w), repeats=int(repeats))
+        if mode_algoritma in ["Iteratif & Rekursif (Bandingkan)", "Iteratif"]:
+            hasil_iteratif_utama = ukur_eksekusi(
+                "Iteratif", daftar_berat_utama, daftar_nilai_utama, int(batas_anggaran_w), int(jumlah_pengulangan)
+            )
 
-        if algo_mode in ["Iteratif & Rekursif (Bandingkan)", "Rekursif"]:
-            res_rec_main = measure_execution("Rekursif", weights_main, values_main, int(budget_w), repeats=int(repeats))
+        if mode_algoritma in ["Iteratif & Rekursif (Bandingkan)", "Rekursif"]:
+            hasil_rekursif_utama = ukur_eksekusi(
+                "Rekursif", daftar_berat_utama, daftar_nilai_utama, int(batas_anggaran_w), int(jumlah_pengulangan)
+            )
 
         try:
-            input_sizes = sorted(list({
-                int(x.strip()) for x in custom_sizes_str.split(",")
-                if x.strip().isdigit() and 1 <= int(x.strip()) <= max_available_n
+            daftar_ukuran_n = sorted(list({
+                int(x.strip()) for x in teks_variasi_n.split(",")
+                if x.strip().isdigit() and 1 <= int(x.strip()) <= maks_produk_tersedia
             }))
-            if not input_sizes:
-                input_sizes = [min(10, max_available_n), max_available_n]
+            if not daftar_ukuran_n:
+                daftar_ukuran_n = [min(10, maks_produk_tersedia), maks_produk_tersedia]
         except Exception:
-            input_sizes = [min(10, max_available_n), max_available_n]
+            daftar_ukuran_n = [min(10, maks_produk_tersedia), maks_produk_tersedia]
 
-        benchmark_rows = []
-        progress = st.progress(0)
-        for idx, size_n in enumerate(input_sizes):
-            _, w_list, v_list = prepare_scenario_data(df_filtered, size_n, int(budget_w), scenario)
-            row_data = {
-                "Input Size (n)": size_n,
-                "Anggaran (W)": int(budget_w),
-                "n x W": size_n * int(budget_w),
+        baris_pengujian = []
+        bilah_progres = st.progress(0)
+
+        for idx, ukuran_n in enumerate(daftar_ukuran_n):
+            _, daftar_berat, daftar_nilai = prepare_scenario_data(
+                df_tersaring, ukuran_n, int(batas_anggaran_w), skenario_uji
+            )
+            data_baris = {
+                "Input Size (n)": ukuran_n,
+                "Anggaran (W)": int(batas_anggaran_w),
+                "Batas Atas n(W+1)": ukuran_n * (int(batas_anggaran_w) + 1),
             }
-            if algo_mode in ["Iteratif & Rekursif (Bandingkan)", "Iteratif"]:
-                r_it = measure_execution("Iteratif", w_list, v_list, int(budget_w), repeats=int(repeats))
-                row_data["Iteratif (ms)"] = round(r_it["time_ms"], 5)
-                row_data["Operasi Iteratif"] = r_it["operations"]
-                row_data["Total Rating"] = r_it["max_rating"]
 
-            if algo_mode in ["Iteratif & Rekursif (Bandingkan)", "Rekursif"]:
-                r_rc = measure_execution("Rekursif", w_list, v_list, int(budget_w), repeats=int(repeats))
-                row_data["Rekursif (ms)"] = round(r_rc["time_ms"], 5)
-                row_data["Panggilan Rekursif"] = r_rc["operations"]
-                row_data["Total Rating"] = r_rc["max_rating"]
+            if mode_algoritma in ["Iteratif & Rekursif (Bandingkan)", "Iteratif"]:
+                hasil_it = ukur_eksekusi(
+                    "Iteratif", daftar_berat, daftar_nilai, int(batas_anggaran_w), int(jumlah_pengulangan)
+                )
+                data_baris["Iteratif (ms)"] = round(hasil_it["time_ms"], 5)
+                data_baris["Operasi Iteratif"] = hasil_it["operations"]
+                data_baris["c_op Iteratif (ns)"] = hasil_it["time_per_op_ns"]
+                data_baris["Total Rating"] = hasil_it["max_rating"]
 
-            if "Iteratif (ms)" in row_data and "Rekursif (ms)" in row_data and row_data["Iteratif (ms)"] > 0:
-                row_data["Rasio (Rekursif/Iteratif)"] = round(row_data["Rekursif (ms)"] / row_data["Iteratif (ms)"], 2)
+            if mode_algoritma in ["Iteratif & Rekursif (Bandingkan)", "Rekursif"]:
+                hasil_rek = ukur_eksekusi(
+                    "Rekursif", daftar_berat, daftar_nilai, int(batas_anggaran_w), int(jumlah_pengulangan)
+                )
+                data_baris["Rekursif (ms)"] = round(hasil_rek["time_ms"], 5)
+                data_baris["Operasi Rekursif"] = hasil_rek["operations"]
+                data_baris["c_op Rekursif (ns)"] = hasil_rek["time_per_op_ns"]
+                data_baris["Total Rating"] = hasil_rek["max_rating"]
 
-            benchmark_rows.append(row_data)
-            progress.progress((idx + 1) / len(input_sizes))
-        progress.empty()
+            if "Iteratif (ms)" in data_baris and "Rekursif (ms)" in data_baris and data_baris["Iteratif (ms)"] > 0:
+                data_baris["Rasio (Rekursif/Iteratif)"] = round(
+                    data_baris["Rekursif (ms)"] / data_baris["Iteratif (ms)"], 2
+                )
 
-        st.session_state.last_result = {
-            "effective_n": effective_n,
-            "budget_w": int(budget_w),
-            "scenario": scenario,
-            "subset_main": subset_main,
-            "res_iter": res_iter_main,
-            "res_rec": res_rec_main,
-            "df_bench": pd.DataFrame(benchmark_rows)
+            baris_pengujian.append(data_baris)
+            bilah_progres.progress((idx + 1) / len(daftar_ukuran_n))
+
+        bilah_progres.empty()
+
+        st.session_state.hasil_terakhir = {
+            "effective_n": ukuran_n_efektif,
+            "budget_w": int(batas_anggaran_w),
+            "scenario": skenario_uji,
+            "subset_main": df_subset_utama,
+            "res_iter": hasil_iteratif_utama,
+            "res_rec": hasil_rekursif_utama,
+            "df_bench": pd.DataFrame(baris_pengujian)
         }
 
 st.divider()
-if st.session_state.last_result is None:
+if st.session_state.hasil_terakhir is None:
     st.info("Atur parameter di panel sebelah kiri, lalu klik tombol 'Hitung & Bandingkan' untuk menjalankan algoritma 0/1 Knapsack.")
 else:
-    data_res = st.session_state.last_result
-    st.subheader(f"Hasil Pengujian (n = {data_res['effective_n']} | W = ${data_res['budget_w']} | {data_res['scenario']})")
+    hasil_terakhir = st.session_state.hasil_terakhir
+    st.subheader(f"Hasil Pengujian (n = {hasil_terakhir['effective_n']} | W = ${hasil_terakhir['budget_w']} | {hasil_terakhir['scenario']})")
 
-    ref_res = data_res["res_iter"] if data_res["res_iter"] is not None else data_res["res_rec"]
-    picked_df = data_res["subset_main"].iloc[ref_res["selected_indices"]].copy()
-    total_cost = int(picked_df["weight_usd"].sum()) if not picked_df.empty else 0
+    hasil_acuan = hasil_terakhir["res_iter"] if hasil_terakhir["res_iter"] is not None else hasil_terakhir["res_rec"]
+    df_terpilih = hasil_terakhir["subset_main"].iloc[hasil_acuan["selected_indices"]].copy()
+    total_harga = int(df_terpilih["weight_usd"].sum()) if not df_terpilih.empty else 0
 
+    # Baris Metrik 1: Hasil Optimasi & Running Time
     m1, m2, m3, m4 = st.columns(4)
-    m1.metric("Total Rating Maksimal", f"{ref_res['max_rating']:.2f}")
-    m2.metric("Total Harga Bundling", f"${total_cost} / ${data_res['budget_w']}")
-    if data_res["res_iter"]:
-        m3.metric("Waktu Iteratif", f"{data_res['res_iter']['time_ms']:.4f} ms")
+    m1.metric("Total Rating Maksimal", f"{hasil_acuan['max_rating']:.2f}")
+    m2.metric("Total Harga Bundling", f"${total_harga} / ${hasil_terakhir['budget_w']}")
+    if hasil_terakhir["res_iter"]:
+        m3.metric("Waktu Iteratif", f"{hasil_terakhir['res_iter']['time_ms']:.4f} ms")
     else:
         m3.metric("Waktu Iteratif", "-")
-    if data_res["res_rec"]:
-        m4.metric("Waktu Rekursif", f"{data_res['res_rec']['time_ms']:.4f} ms")
+    if hasil_terakhir["res_rec"]:
+        m4.metric("Waktu Rekursif", f"{hasil_terakhir['res_rec']['time_ms']:.4f} ms")
     else:
         m4.metric("Waktu Rekursif", "-")
 
+    # Baris Metrik 2: Analisis Kompleksitas Algoritma (Operasi Dasar & Konstanta c_op)
+    k1, k2, k3, k4 = st.columns(4)
+    k1.metric("Batas Atas Teoretis n(W+1)", f"{hasil_acuan['theoretical_upper_bound']:,}")
+    if hasil_terakhir["res_iter"]:
+        k2.metric(
+            "Operasi Dasar Iteratif",
+            f"{hasil_terakhir['res_iter']['operations']:,}",
+            f"c_op: {hasil_terakhir['res_iter']['time_per_op_ns']} ns/op",
+            delta_color="off"
+        )
+    else:
+        k2.metric("Operasi Dasar Iteratif", "-")
+    if hasil_terakhir["res_rec"]:
+        k3.metric(
+            "Operasi Dasar Rekursif",
+            f"{hasil_terakhir['res_rec']['operations']:,}",
+            f"c_op: {hasil_terakhir['res_rec']['time_per_op_ns']} ns/op",
+            delta_color="off"
+        )
+    else:
+        k3.metric("Operasi Dasar Rekursif", "-")
+    k4.metric("Kelas Kompleksitas", hasil_acuan["complexity_class"])
+
     st.markdown("**Daftar Produk Terpilih dalam Paket Bundling**")
-    if picked_df.empty:
+    if df_terpilih.empty:
         st.write("Tidak ada produk yang memenuhi batas anggaran.")
     else:
-        display_bundle = picked_df[["asin", "title", "category_name", "price", "weight_usd", "stars"]].copy()
-        display_bundle.columns = ["ASIN", "Nama Produk", "Kategori", "Harga ($)", "Weight ($)", "Rating"]
-        st.dataframe(display_bundle, use_container_width=True, hide_index=True)
+        df_tampilan_bundling = df_terpilih[["asin", "title", "category_name", "price", "weight_usd", "stars"]].copy()
+        df_tampilan_bundling.columns = ["ASIN", "Nama Produk", "Kategori", "Harga ($)", "Weight ($)", "Rating"]
+        st.dataframe(df_tampilan_bundling, use_container_width=True, hide_index=True)
 
     st.divider()
     st.subheader("Perbandingan Running Time Iteratif vs Rekursif")
 
-    df_bench = data_res["df_bench"]
+    df_pengujian = hasil_terakhir["df_bench"]
 
-    fig = go.Figure()
-    if "Iteratif (ms)" in df_bench.columns:
-        fig.add_trace(go.Scatter(
-            x=df_bench["Input Size (n)"],
-            y=df_bench["Iteratif (ms)"],
+    grafik_perbandingan = go.Figure()
+    if "Iteratif (ms)" in df_pengujian.columns:
+        grafik_perbandingan.add_trace(go.Scatter(
+            x=df_pengujian["Input Size (n)"],
+            y=df_pengujian["Iteratif (ms)"],
             mode="lines+markers",
             name="Iteratif O(n·W)",
             line=dict(color="#1D4ED8", width=2.5)
         ))
-    if "Rekursif (ms)" in df_bench.columns:
-        fig.add_trace(go.Scatter(
-            x=df_bench["Input Size (n)"],
-            y=df_bench["Rekursif (ms)"],
+    if "Rekursif (ms)" in df_pengujian.columns:
+        grafik_perbandingan.add_trace(go.Scatter(
+            x=df_pengujian["Input Size (n)"],
+            y=df_pengujian["Rekursif (ms)"],
             mode="lines+markers",
             name="Rekursif O(n·W)",
             line=dict(color="#DC2626", width=2.5, dash="dash")
         ))
 
-    fig.update_layout(
+    grafik_perbandingan.update_layout(
         xaxis_title="Ukuran Masukan (n)",
         yaxis_title="Running Time (ms)",
         template="plotly_white",
         hovermode="x unified"
     )
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(grafik_perbandingan, use_container_width=True)
 
     st.markdown("**Tabel Hasil Perbandingan Running Time**")
-    st.dataframe(df_bench, use_container_width=True, hide_index=True)
-    csv_export = df_bench.to_csv(index=False).encode("utf-8")
+    st.dataframe(df_pengujian, use_container_width=True, hide_index=True)
+    data_csv_unduh = df_pengujian.to_csv(index=False).encode("utf-8")
     st.download_button(
         label="Download Tabel (.CSV)",
-        data=csv_export,
+        data=data_csv_unduh,
         file_name="hasil_benchmark_knapsack.csv",
         mime="text/csv"
     )
