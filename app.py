@@ -294,7 +294,7 @@ else:
         df_tampilan_bundling.columns = ["ASIN", "Nama Produk", "Kategori", "Harga ($)", "Weight ($)", "Rating"]
         st.dataframe(df_tampilan_bundling, use_container_width=True, hide_index=True)
 
- st.divider()
+    st.divider()
     if hasil_terakhir["res_iter"] is not None and hasil_terakhir["res_rec"] is not None:
         judul_grafik = "Perbandingan Running Time Iteratif vs Rekursif"
         judul_tabel = "Tabel Hasil Perbandingan Running Time"
